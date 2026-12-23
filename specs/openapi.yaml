@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: Kalshi Trade API Manual Endpoints
-  version: 3.41.0
+  version: 3.42.0
   description: Manually defined OpenAPI spec for endpoints being migrated to spec-first approach
 
 servers:
@@ -3010,7 +3010,10 @@ paths:
         contracts or by target cost. rest_remainder must be false, and FCM
         members cannot create RFQ batches yet (403 rfq_batch_unavailable). An
         account blocked from creating RFQs gets 403 rfq_creation_blocked, or in
-        some cases 400 invalid_parameters.
+        some cases 400 invalid_parameters. When few of your RFQs end with an
+        accepted quote, a batch can cost more tokens than your Write bucket
+        holds; it then gets 403 rfq_cost_exceeds_limit, and retrying does not
+        help until the cost falls.
         Makers also see each child as an ordinary RFQ, with rfq_batch_id set,
         and can quote it as a single RFQ; its best quote counts toward the
         batch's.
@@ -8566,6 +8569,7 @@ components:
             - apm
             - bank_transfer
             - cash_voucher
+            - points
           description: Payment method used for the deposit.
         amount_cents:
           type: integer

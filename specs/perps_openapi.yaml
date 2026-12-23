@@ -3995,10 +3995,10 @@ components:
           type: integer
           format: int64
           nullable: true
-          description: Unix timestamp in seconds for the next scheduled open. For a halted market in a pre-open session, the session's end or the market's first open, whichever is later, or the end of a scheduled closure that overlaps that time or follows it without a gap. For a market waiting for its first open in a pre-open session, that open or the end of such a closure. Null while open.
+          description: Unix timestamp in seconds for the next scheduled open. For a market in a pre-open session, the session's end or the market's first open, whichever is later, or the end of a scheduled closure that overlaps that time or follows it without a gap. Null while open.
         is_pre_open:
           type: boolean
-          description: Whether pre-open order rules apply to the market now. Under them non-crossing limit orders that can rest, with or without an expiration, can be placed, amended and canceled but nothing executes. True while the market is in a pre-open session and is halted, waiting for its first open, or kept closed by its trading hours. False while the market is open, also when `pre_open` still describes a session the market entered that has not ended, and false when the pre-open data could not be read.
+          description: Whether pre-open order rules apply to the market now. Under them non-crossing limit orders that can rest, with or without an expiration, can be placed, amended, and canceled but nothing executes. True while the market is in a pre-open session, even if its trading hours have opened. False once the market's close time has passed. False while the market is open, also when `pre_open` describes a scheduled session that has started and the market has not entered, and false when the pre-open data could not be read.
         next_pre_open_ts:
           type: integer
           format: int64
@@ -4010,7 +4010,7 @@ components:
     MarginMarketPreOpen:
       type: object
       nullable: true
-      description: The pre-open session the market has entered, otherwise the earliest session scheduled for the market or its asset class that has not ended, shown until that session's end. That session may already be running while the market trades. Sessions scheduled for the market itself replace its asset class's sessions that have the same origin. A market enters a session only while it is not trading, which can be after `start_ts`. A session the market has entered runs to its end through a halt or the opening of its trading hours; a reopening of the market inside it, or a resume that would open it, is refused, and a resume at or after its end that lifts the market's last halt clears the halt. Trading still depends on the market's first open and its trading hours. `is_pre_open` says whether its order rules apply now. Null when none is scheduled or the pre-open data could not be read.
+      description: The pre-open session the market has entered, otherwise the earliest session scheduled for the market or its asset class that has not ended, shown until that session's end. That session may already be running while the market trades. Sessions scheduled for the market itself replace its asset class's sessions that have the same origin. A market enters a session only while it is not trading, which can be after `start_ts`. A halt ends the current session early. The session continues if trading hours open before it ends. Trading still depends on the market's first open and its trading hours. `is_pre_open` says whether its order rules apply now. Null when none is scheduled or the pre-open data could not be read.
       required:
         - start_ts
         - end_ts
@@ -4128,7 +4128,7 @@ components:
           description: The order ID that generated this fill
         is_taker:
           type: boolean
-          description: Whether the user was the taker in this fill
+          description: Whether the user was the taker in this fill. True for every fill from an opening auction.
         side:
           $ref: '#/components/schemas/BookSide'
         count:
@@ -4234,6 +4234,7 @@ components:
         - created_time
         - taker_side
         - is_block_trade
+        - is_auction_trade
       properties:
         trade_id:
           type: string
@@ -4257,6 +4258,9 @@ components:
         is_block_trade:
           type: boolean
           description: True if this trade was matched off-book as a block trade (e.g. via RFQ / negotiated block proposal); false for trades that filled on the standard order book.
+        is_auction_trade:
+          type: boolean
+          description: True if this trade came from a market's opening auction. Every trade of one auction has the same price, and its `taker_side` is always `bid` and names no aggressor.
     BookSide:
       type: string
       enum: ['bid', 'ask']
